@@ -79,7 +79,7 @@ function EditorPaneImpl({ value, onChange, editorRef, theme, onCursorChange, onF
     markdown({ base: markdownLanguage, codeLanguages, addKeymap: true }),
     EditorView.lineWrapping,
     editorTheme({
-      '&': { height: '100%', fontSize: '15px', backgroundColor: 'transparent' },
+      '&': { height: '100%', fontSize: '17px', backgroundColor: 'transparent' },
       '.cm-scroller': { fontFamily: 'var(--font-editor)', lineHeight: '1.85', padding: '30px 0 160px' },
       '.cm-content': { maxWidth: '820px', margin: '0 auto', padding: '0 42px', caretColor: 'var(--accent)' },
       '.cm-line': { padding: '0' },
@@ -90,7 +90,7 @@ function EditorPaneImpl({ value, onChange, editorRef, theme, onCursorChange, onF
       '.cm-activeLine': { backgroundColor: 'transparent' },
       '.cm-panels': { backgroundColor: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' },
       '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
-      '.cm-search': { padding: '10px 16px', fontSize: '13px' },
+      '.cm-search': { padding: '10px 16px', fontSize: '15px' },
       '.cm-search input, .cm-search button': { fontFamily: 'var(--font-ui)' },
       '.cm-search input': { background: 'var(--background)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '5px', padding: '4px 7px' },
       '.cm-search button': { background: 'var(--surface-hover)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '5px', backgroundImage: 'none' },
