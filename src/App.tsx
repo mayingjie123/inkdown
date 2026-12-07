@@ -110,6 +110,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const [mode, setMode] = useState<ViewMode>(storedMode);
+  const [live, setLive] = useState(() => safeGet('inkdown.live') === 'true');
   const [fontSize, setFontSize] = useState(() => {
     const stored = Number(safeGet('inkdown.font-size'));
     return stored >= 12 && stored <= 28 ? stored : 17;
@@ -989,6 +990,10 @@ export default function App() {
                 <section className="editor-pane" aria-label="Markdown 源码">
                   <div className="pane-header">
                     <span><PenLine size={13} />MARKDOWN</span>
+                    <button className="live-toggle" aria-pressed={live} onClick={() => {
+                      safeSet('inkdown.live', String(!live));
+                      setLive(!live);
+                    }}>即时排版</button>
                     <span className="pane-meta">{lineCount} 行</span>
                     <button type="button" className="pane-expand" onClick={() => setMode('edit')} title="专注编辑" aria-label="专注编辑"><Maximize2 size={13} /></button>
                   </div>
@@ -996,7 +1001,7 @@ export default function App() {
                     const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith('image/'));
                     if (image) { event.preventDefault(); event.stopPropagation(); void insertImage(image); }
                   }}>
-                    <EditorPane
+                    <EditorPane live={live}
                       value={doc.content}
                       onChange={handleContentChange}
                       editorRef={editorRef}

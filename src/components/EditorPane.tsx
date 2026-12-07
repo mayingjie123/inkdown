@@ -1,3 +1,4 @@
+import { liveMarkdown } from '../lib/liveMarkdown';
 import { memo, useCallback, useMemo } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -19,6 +20,7 @@ import { standardSQL as sql } from '@codemirror/legacy-modes/mode/sql';
 import { toml } from '@codemirror/legacy-modes/mode/toml';
 
 interface EditorPaneProps {
+  live: boolean;
   value: string;
   onChange: (value: string) => void;
   editorRef: RefObject<ReactCodeMirrorRef | null>;
@@ -74,10 +76,11 @@ const basicSetup = {
 
 const editorTheme = EditorView.theme;
 
-function EditorPaneImpl({ value, onChange, editorRef, theme, onCursorChange, onFocus }: EditorPaneProps) {
+function EditorPaneImpl({ live, value, onChange, editorRef, theme, onCursorChange, onFocus }: EditorPaneProps) {
   const extensions = useMemo(() => [
     markdown({ base: markdownLanguage, codeLanguages, addKeymap: true }),
     EditorView.lineWrapping,
+    ...(live ? [liveMarkdown] : []),
     editorTheme({
       '&': { height: '100%', fontSize: 'var(--body-size, 17px)', backgroundColor: 'transparent' },
       '.cm-scroller': { fontFamily: 'var(--font-editor)', lineHeight: '1.85', padding: '30px 0 160px' },
@@ -96,7 +99,7 @@ function EditorPaneImpl({ value, onChange, editorRef, theme, onCursorChange, onF
       '.cm-search button': { background: 'var(--surface-hover)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '5px', backgroundImage: 'none' },
       '.cm-tooltip': { backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px' },
     }, { dark: theme === 'dark' }),
-  ], [theme]);
+  ], [theme, live]);
 
   // Same identity across renders: otherwise the editor reconfigures on every
   // parent re-render (including every cursor move).

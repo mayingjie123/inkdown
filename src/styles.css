@@ -520,3 +520,11 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
   .markdown-body, .mode-preview .markdown-body { font-size: var(--body-size, 17px); }
 }
 .statusbar select { color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; font: inherit; }
+
+.live-toggle { font: inherit; color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+.live-toggle[aria-pressed="true"] { color: var(--accent); background: var(--accent-faint); }
+.live-heading { font-size: 1.25em; font-weight: 700; }
+.live-strong { font-weight: 700; }
+.live-em { font-style: italic; }
+.live-code { background: var(--accent-faint); }
+.live-link { text-decoration: underline; }
