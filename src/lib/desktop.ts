@@ -66,6 +66,7 @@ export interface DesktopBridge {
   confirm(options: ConfirmOptions): Promise<boolean>;
   setEdited(edited: boolean): void;
   setTitle(title: string): void;
+  setTheme(theme: 'light' | 'dark'): void;
   getPathForFile(file: File): string;
   onFileChanged(callback: (payload: { directory: string; filename: string }) => void): () => void;
   onMenuAction(callback: (action: string) => void): () => void;

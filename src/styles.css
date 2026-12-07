@@ -546,6 +546,7 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 .single-document header strong { position: absolute; left: 50%; transform: translateX(-50%); max-width: 40%; font-size: 14px; font-weight: 600; color: var(--text); }
 .single-document header button { background: transparent; border: 0; color: var(--text-soft); border-radius: 4px; font-size: 13px; }
 .single-document header button:hover, .single-document header button[aria-pressed=true] { background: var(--surface-hover); color: var(--text); }
+.single-document header .theme-toggle { display: inline-flex; width: 30px; align-items: center; justify-content: center; padding: 5px 0; }
 .single-document .cm-editor .cm-scroller { font-family: var(--writing-font); line-height: 1.65; padding: 0; }
 .single-document .cm-editor .cm-content, .single-document .markdown-body {
   box-sizing: border-box;
@@ -584,8 +585,9 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 .document-columns :is(aside, nav) button:hover { background: var(--surface-hover); }
 .recent-documents button { display: grid; gap: 4px; border-bottom: 1px solid var(--border); }
 .recent-documents small, .recent-documents span { color: var(--text-soft); font-size: 12px; }
+:root { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; background: var(--editor-surface); }
-.single-document { --text-soft: #cbc9d0; --muted: #a09da9; }
+:root[data-theme='dark'] .single-document { --text-soft: #cbc9d0; --muted: #a09da9; }
 .document-page { min-width: 0; }
 .single-document .cm-editor { background: var(--editor-surface); }
 .recent-documents span, .recent-documents small {

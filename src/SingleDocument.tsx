@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import { Moon, Sun } from 'lucide-react';
 import { EditorPane } from './components/EditorPane';
 import { MarkdownPreview } from './components/MarkdownPreview';
 import { desktop } from './lib/desktop';
@@ -7,6 +8,17 @@ import { extractHeadings, toggleTaskAtLine } from './lib/markdown';
 
 const noop = () => {};
 const blank = { name: '未命名.md', path: '', content: '' };
+const themeKey = 'inkdown.theme.v1';
+
+type Theme = 'light' | 'dark';
+
+function readTheme(): Theme {
+  try {
+    const stored = localStorage.getItem(themeKey);
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch { /* Fall back to the system preference. */ }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
 type Recent = { name: string; path: string; summary: string };
 const historyKey = 'inkdown.recent-documents';
@@ -29,6 +41,7 @@ export default function SingleDocument() {
   const dirty = content !== file.content;
 
   const [recent, setRecent] = useState(readHistory);
+  const [theme, setTheme] = useState<Theme>(readTheme);
   const uploads = useRef(new Map<string, File>());
   const headings = useMemo(() => extractHeadings(content), [content]);
 
@@ -90,6 +103,14 @@ export default function SingleDocument() {
   }
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1b1b20' : '#f4f4f7');
+    try { localStorage.setItem(themeKey, theme); } catch { /* Preference is optional. */ }
+    desktop?.setTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
     const menu = desktop?.onMenuAction(action => { void act(action); });
     const open = desktop?.onOpenPaths(paths => { if (paths[0]) void act('file:open', paths[0]); });
     const guard = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } };
@@ -102,6 +123,9 @@ export default function SingleDocument() {
       <button onClick={() => void act('file:open')}>打开</button>
       <button onClick={() => void act('file:save')}>保存</button>
       <button aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? '返回编辑' : '预览'}</button>
+      <button className="theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'} aria-label="切换主题">
+        {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+      </button>
       <input hidden ref={input} type="file" accept=".md,.markdown,.txt,.mdown,.mkd" onChange={e => {
         const selected = e.target.files?.[0];
         e.target.value = '';
@@ -122,7 +146,7 @@ export default function SingleDocument() {
         </button>)}
       </aside>
       <div className="document-page">
-    <section hidden={preview} className="editor-scroll-wrap"><EditorPane key={generation} live value={content} onChange={setContent} editorRef={editor} theme="dark" onFocus={noop} onCursorChange={noop}/></section>
+    <section hidden={preview} className="editor-scroll-wrap"><EditorPane key={generation} live value={content} onChange={setContent} editorRef={editor} theme={theme} onFocus={noop} onCursorChange={noop}/></section>
     {preview && <section className="preview-scroll"><article className="markdown-body"><MarkdownPreview path={file.path} content={content} onToggleTask={(line, checked) => setContent(value => toggleTaskAtLine(value, line, checked))}/></article></section>}
       </div>
       <nav id="outline-panel" className="document-outline" aria-label="文档大纲"><h2>大纲</h2>

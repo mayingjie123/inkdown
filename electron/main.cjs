@@ -101,7 +101,7 @@ function createWindow() {
     height: 920,
     minWidth: 360,
     minHeight: 360,
-    backgroundColor: '#1b1b20',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1b20' : '#f4f4f7',
     title: 'Inkdown',
 
     trafficLightPosition: { x: 16, y: 18 },
@@ -341,6 +341,13 @@ function registerIpc() {
   ipcMain.on('window:set-title', (_event, title) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(typeof title === 'string' ? title : 'Inkdown');
   });
+
+  ipcMain.on('window:set-theme', (event, theme) => {
+    const next = theme === 'light' ? 'light' : 'dark';
+    nativeTheme.themeSource = next;
+    const target = BrowserWindow.fromWebContents(event.sender);
+    if (target && !target.isDestroyed()) target.setBackgroundColor(next === 'light' ? '#f4f4f7' : '#1b1b20');
+  });
 }
 
 function sendAction(action) {
@@ -422,7 +429,6 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(() => {
     registerIpc();
-    nativeTheme.themeSource = 'dark';
     buildMenu();
     createWindow();
     app.on('activate', () => {

@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('inkdown', {
   confirm: (options) => ipcRenderer.invoke('dialog:confirm', options),
   setEdited: (edited) => ipcRenderer.send('window:set-edited', edited),
   setTitle: (title) => ipcRenderer.send('window:set-title', title),
+  setTheme: (theme) => ipcRenderer.send('window:set-theme', theme),
   getPathForFile: (file) => {
     try {
       return webUtils.getPathForFile(file);

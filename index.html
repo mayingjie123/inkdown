@@ -1,10 +1,22 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1b1b20" />
+    <meta name="theme-color" content="#f4f4f7" />
     <meta name="description" content="Inkdown — 简洁、专注的 Markdown 编辑器。让每一次记录，都成为享受。" />
+    <script>
+      // Apply the stored theme before paint to avoid a flash of the wrong theme.
+      try {
+        var storedTheme = localStorage.getItem('inkdown.theme.v1');
+        var theme = storedTheme === 'light' || storedTheme === 'dark'
+          ? storedTheme
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1b1b20' : '#f4f4f7';
+      } catch (error) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Inkdown — 让想法自然流淌</title>
   </head>
