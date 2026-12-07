@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('inkdown', {
   listWorkspace: (folder) => ipcRenderer.invoke('workspace:list', folder),
   readFile: (filePath) => ipcRenderer.invoke('fs:read', filePath),
   writeFile: (filePath, content) => ipcRenderer.invoke('fs:write', filePath, content),
-  writeFileSync: (filePath, content) => ipcRenderer.sendSync('fs:write-sync', filePath, content),
+  writeFileSync: (filePath, content, expected) => ipcRenderer.sendSync('fs:write-sync', filePath, content, expected),
   saveAs: (options) => ipcRenderer.invoke('dialog:save-as', options),
   createFile: (folder, name, content) => ipcRenderer.invoke('fs:create', folder, name, content),
   renameFile: (filePath, nextName) => ipcRenderer.invoke('fs:rename', filePath, nextName),

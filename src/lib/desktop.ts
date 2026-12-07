@@ -51,7 +51,7 @@ export interface DesktopBridge {
   listWorkspace(folder: string): Promise<WorkspaceInfo>;
   readFile(path: string): Promise<FileContent>;
   writeFile(path: string, content: string): Promise<{ path: string; mtime: number; size: number }>;
-  writeFileSync(path: string, content: string): boolean;
+  writeFileSync(path: string, content: string, expected: string): { mtime: number } | false;
   saveAs(options: SaveAsOptions): Promise<SaveResult | null>;
   createFile(folder: string, name: string, content: string): Promise<SaveResult>;
   renameFile(path: string, nextName: string): Promise<SaveResult>;

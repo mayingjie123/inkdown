@@ -213,12 +213,20 @@ function registerIpc() {
     return atomicWrite(filePath, content);
   });
 
-  ipcMain.on('fs:write-sync', (event, filePath, content) => {
+  ipcMain.on('fs:write-sync', (event, filePath, content, expected) => {
     try {
-      if (typeof filePath === 'string' && typeof content === 'string') {
-        fs.writeFileSync(filePath, content, 'utf8');
+      const disk = fs.readFileSync(filePath, 'utf8');
+      if (disk !== content) {
+        if (disk !== expected) throw new Error('文件已更改');
+        const temporary = filePath + '.inkdown-' + require('node:crypto').randomUUID();
+        try {
+          fs.writeFileSync(temporary, content, { flag: 'wx' });
+          fs.renameSync(temporary, filePath);
+        } finally {
+          fs.rmSync(temporary, { force: true });
+        }
       }
-      event.returnValue = true;
+      event.returnValue = { mtime: fs.statSync(filePath).mtimeMs };
     } catch {
       event.returnValue = false;
     }

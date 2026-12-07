@@ -208,7 +208,7 @@ export default function App() {
     }
   }, [notify, refreshWorkspace]);
 
-  const saveCurrent = useCallback(async (): Promise<boolean> => {
+  const saveCurrent = useCallback(async (expected?: string): Promise<boolean> => {
     const current = docRef.current;
     if (!current) return false;
     if (!desktop) {
@@ -220,7 +220,14 @@ export default function App() {
     setSaveStatus('saving');
     try {
       const written = current.content;
-      const result = await desktop.writeFile(current.path, written);
+      const result = desktop.writeFileSync(current.path, written, expected ?? current.savedContent);
+      if (!result) {
+        const disk = await desktop.readFile(current.path);
+        if (docRef.current?.path === current.path && disk.content !== current.savedContent) {
+          setConflict({ content: disk.content, mtime: disk.mtime });
+        }
+        throw new Error('磁盘文件已更改或无法写入');
+      }
       setDoc((existing) => existing && existing.path === current.path
         ? { ...existing, savedContent: written, mtime: result.mtime }
         : existing);
@@ -642,8 +649,8 @@ export default function App() {
   };
 
   const overwriteWithMine = async () => {
-    setConflict(null);
-    const saved = await saveCurrent();
+    const saved = await saveCurrent(conflict?.content);
+    if (saved) setConflict(null);
     if (saved) notify('已用本地修改覆盖磁盘文件');
   };
 
@@ -719,22 +726,26 @@ export default function App() {
   // when the write actually happens, so typing does not toggle status state
   // (and re-render the whole tree) on every keystroke.
   useEffect(() => {
-    if (!desktop || !doc?.path || doc.content === doc.savedContent) return;
+    if (conflict || !desktop || !doc?.path || doc.content === doc.savedContent) return;
     const timer = window.setTimeout(() => { void saveCurrent(); }, 700);
     return () => window.clearTimeout(timer);
-  }, [desktop, doc?.content, doc?.savedContent, doc?.path, saveCurrent]);
+  }, [conflict, desktop, doc?.content, doc?.savedContent, doc?.path, saveCurrent]);
 
   // Flush synchronously before the window closes.
   useEffect(() => {
-    const flush = () => {
+    const flush = (event: BeforeUnloadEvent) => {
       const current = docRef.current;
       if (desktop && current?.path && current.content !== current.savedContent) {
-        desktop.writeFileSync(current.path, current.content);
+        if (conflict || !desktop.writeFileSync(current.path, current.content, current.savedContent)) {
+          event.preventDefault();
+          event.returnValue = false;
+          notify('关闭已取消，请先解决保存冲突或另存为');
+        }
       }
     };
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
-  }, []);
+  }, [conflict, notify]);
 
   // Watch the workspace and the current file.
   useEffect(() => {
