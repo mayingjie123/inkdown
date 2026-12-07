@@ -70,7 +70,7 @@ const rehypePlugins = [
 function createHeadingComponent(Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
   return function Heading({ children, node }: ExtraProps & { children?: ReactNode }) {
     const id = createHeadingId(nodeText(children), node?.position?.start.line ?? 0);
-    return <Tag id={id}>{children}</Tag>;
+    return <Tag id={id} data-line={node?.position?.start.line}>{children}</Tag>;
   };
 }
 

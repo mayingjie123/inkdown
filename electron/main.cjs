@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -99,11 +99,11 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
-    minWidth: 900,
-    minHeight: 600,
-    backgroundColor: '#f4f4f7',
+    minWidth: 360,
+    minHeight: 360,
+    backgroundColor: '#1b1b20',
     title: 'Inkdown',
-    titleBarStyle: 'hiddenInset',
+
     trafficLightPosition: { x: 16, y: 18 },
     show: false,
     webPreferences: {
@@ -122,6 +122,13 @@ function createWindow() {
   } else {
     void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
+
+  mainWindow.webContents.on('will-prevent-unload', event => {
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      message: '放弃未保存的更改并关闭文档？', buttons: ['取消', '放弃更改'], defaultId: 0, cancelId: 0,
+    });
+    if (choice === 1) event.preventDefault();
+  });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -173,7 +180,7 @@ function registerIpc() {
   ipcMain.handle('dialog:open-files', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: '打开 Markdown 文件',
-      properties: ['openFile', 'multiSelections'],
+      properties: ['openFile'],
       filters: [
         { name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'txt'] },
         { name: '所有文件', extensions: ['*'] },
@@ -350,12 +357,10 @@ function buildMenu() {
       submenu: [
         { label: '新建文档', accelerator: 'CmdOrCtrl+N', click: () => sendAction('file:new') },
         { label: '打开文件…', accelerator: 'CmdOrCtrl+O', click: () => sendAction('file:open') },
-        { label: '打开文件夹…', accelerator: 'CmdOrCtrl+Shift+O', click: () => sendAction('workspace:open') },
         { type: 'separator' },
         { label: '保存', accelerator: 'CmdOrCtrl+S', click: () => sendAction('file:save') },
         { label: '另存为…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendAction('file:save-as') },
         { type: 'separator' },
-        { label: '在 Finder 中显示', accelerator: 'CmdOrCtrl+Shift+R', click: () => sendAction('file:reveal') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -371,19 +376,12 @@ function buildMenu() {
         { role: 'paste', label: '粘贴' },
         { role: 'selectAll', label: '全选' },
         { type: 'separator' },
-        { label: '在文档中查找', accelerator: 'CmdOrCtrl+F', click: () => sendAction('edit:find') },
-        { label: '搜索文件', accelerator: 'CmdOrCtrl+Shift+F', click: () => sendAction('edit:search-files') },
       ],
     },
     {
       label: '视图',
       submenu: [
-        { label: '编辑模式', accelerator: 'CmdOrCtrl+1', click: () => sendAction('view:mode-edit') },
-        { label: '分栏模式', accelerator: 'CmdOrCtrl+2', click: () => sendAction('view:mode-split') },
-        { label: '预览模式', accelerator: 'CmdOrCtrl+3', click: () => sendAction('view:mode-preview') },
         { type: 'separator' },
-        { label: '切换侧栏', accelerator: 'CmdOrCtrl+\\', click: () => sendAction('view:sidebar') },
-        { label: '切换深色模式', accelerator: 'CmdOrCtrl+Shift+D', click: () => sendAction('view:theme') },
         { type: 'separator' },
         { role: 'reload', label: '重新加载' },
         { role: 'toggleDevTools', label: '开发者工具' },
@@ -395,14 +393,6 @@ function buildMenu() {
       ],
     },
     { role: 'windowMenu', label: '窗口' },
-    {
-      role: 'help',
-      label: '帮助',
-      submenu: [
-        { label: '键盘快捷键', accelerator: 'CmdOrCtrl+/', click: () => sendAction('help:shortcuts') },
-        { label: '了解 Inkdown', click: () => sendAction('help:about') },
-      ],
-    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -432,6 +422,7 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(() => {
     registerIpc();
+    nativeTheme.themeSource = 'dark';
     buildMenu();
     createWindow();
     app.on('activate', () => {

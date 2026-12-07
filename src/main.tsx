@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
+import App from './SingleDocument';
 import './styles.css';
 import 'katex/dist/katex.min.css';
 

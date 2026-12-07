@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, DragEvent, UIEvent as ReactUIEvent } from 'react';
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import {
@@ -84,25 +84,26 @@ function storedMode(): ViewMode {
   return 'split';
 }
 
-/**
- * Content that settles after typing pauses. While the user keeps typing the
- * settled value stays fixed, so the whole-document preview re-parse and text
- * statistics never compete with keystrokes; when `resetKey` changes (opening
- * another file) the new value applies immediately instead of waiting out the
- * debounce.
- */
-function useSettledContent(value: string, resetKey: string | null, quietMs: number): string {
-  const [settled, setSettled] = useState({ key: resetKey, value });
+// Sample the latest edit once per interval, even while typing continuously.
+function usePreviewContent(value: string, key: string | null) {
+  const [snapshot, setSnapshot] = useState({ key, value });
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; }, [value]);
+  const pending = snapshot.value !== value;
   useEffect(() => {
-    if (resetKey !== settled.key) {
-      setSettled({ key: resetKey, value });
+    if (snapshot.key !== key) {
+      const next = { key, value: latest.current };
+      startTransition(() => setSnapshot(next));
       return;
     }
-    if (settled.value === value) return;
-    const timer = window.setTimeout(() => setSettled({ key: resetKey, value }), quietMs);
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
+      const next = { key, value: latest.current };
+      startTransition(() => setSnapshot(next));
+    }, 120);
     return () => window.clearTimeout(timer);
-  }, [value, resetKey, quietMs, settled.key, settled.value]);
-  return settled.key === resetKey ? settled.value : value;
+  }, [key, pending, snapshot]);
+  return snapshot.key === key ? snapshot.value : '';
 }
 
 export default function App() {
@@ -151,10 +152,7 @@ export default function App() {
   workspaceStateRef.current = workspace;
 
   const dirty = Boolean(doc && doc.content !== doc.savedContent);
-  const deferredContent = useDeferredValue(doc?.content ?? '');
-  const settledContent = useSettledContent(deferredContent, doc?.path ?? null, 220);
-  // All expensive full-document work (outline, statistics, preview re-parse)
-  // runs on the settled value: typing never blocks on any of it.
+  const settledContent = usePreviewContent(doc?.content ?? '', doc?.path ?? null);
   const headings = useMemo(() => extractHeadings(settledContent), [settledContent]);
   const words = useMemo(() => countWords(settledContent), [settledContent]);
   const minutes = useMemo(() => Math.max(1, Math.ceil(words / 400)), [words]);
@@ -627,8 +625,14 @@ export default function App() {
     const width = splitRef.current.clientWidth;
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
+    let frame = 0;
+    let nextRatio = startRatio;
     const move = (moveEvent: PointerEvent) => {
-      setEditorRatio(Math.min(70, Math.max(30, startRatio + ((moveEvent.clientX - startX) / width) * 100)));
+      nextRatio = Math.min(70, Math.max(30, startRatio + ((moveEvent.clientX - startX) / width) * 100));
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        setEditorRatio(nextRatio);
+      });
     };
     const stop = () => {
       target.removeEventListener('pointermove', move);
@@ -774,13 +778,14 @@ export default function App() {
   }, [conflict, notify]);
 
   // Watch the workspace and the current file.
+  const documentDirectory = doc?.path ? parentDirectory(doc.path) : null;
   useEffect(() => {
     if (!desktop) return;
     const directories = new Set<string>();
     if (workspace?.path) directories.add(workspace.path);
-    if (doc?.path) directories.add(parentDirectory(doc.path));
+    if (documentDirectory) directories.add(documentDirectory);
     void desktop.watch([...directories]);
-  }, [workspace?.path, doc?.path]);
+  }, [workspace?.path, documentDirectory]);
 
   const syncFromDisk = useCallback(async (changedFile = '') => {
     if (!desktop) return;
@@ -1001,7 +1006,7 @@ export default function App() {
                     const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith('image/'));
                     if (image) { event.preventDefault(); event.stopPropagation(); void insertImage(image); }
                   }}>
-                    <EditorPane live={live}
+                    <EditorPane key={doc.path ?? 'draft'} live={live}
                       value={doc.content}
                       onChange={handleContentChange}
                       editorRef={editorRef}

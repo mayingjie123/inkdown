@@ -62,8 +62,8 @@ const FileRow = memo(function FileRow({ node, depth, activePath, dirty, expanded
             key={child.path}
             node={child}
             depth={depth + 1}
-            activePath={activePath}
-            dirty={dirty}
+            activePath={child.type === 'folder' || child.path === activePath ? activePath : null}
+            dirty={dirty && (child.type === 'folder' || child.path === activePath)}
             expanded={expanded}
             onToggle={onToggle}
             onOpen={onOpen}
@@ -214,8 +214,8 @@ function SidebarImpl({
                     key={node.path}
                     node={node}
                     depth={0}
-                    activePath={activePath}
-                    dirty={dirty}
+                    activePath={node.type === 'folder' || node.path === activePath ? activePath : null}
+                    dirty={dirty && (node.type === 'folder' || node.path === activePath)}
                     expanded={expanded}
                     onToggle={toggleFolder}
                     onOpen={onOpenFile}
