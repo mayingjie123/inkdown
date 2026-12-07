@@ -200,6 +200,24 @@ function registerIpc() {
     return { path: folder, name: path.basename(folder), files, recents: await readRecents() };
   });
 
+  ipcMain.handle('image:save', async (_event, documentPath, bytes) => {
+    if (!hasMarkdownExtension(documentPath) || !(bytes instanceof Uint8Array) || bytes.length > 20 * 1024 * 1024) throw new Error('图片无效或过大');
+    const image = require('electron').nativeImage.createFromBuffer(Buffer.from(bytes));
+    if (image.isEmpty()) throw new Error('无法读取图片');
+    const directory = path.join(path.dirname(documentPath), 'images');
+    await fsp.mkdir(directory, { recursive: true });
+    const name = require('node:crypto').randomUUID() + '.png';
+    await fsp.writeFile(path.join(directory, name), image.toPNG(), { flag: 'wx' });
+    return 'images/' + name;
+  });
+
+  ipcMain.handle('image:read', async (_event, documentPath, source) => {
+    const target = path.resolve(path.dirname(documentPath), decodeURIComponent(source));
+    const mime = { '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.gif': 'gif', '.webp': 'webp' }[path.extname(target).toLowerCase()];
+    if (!mime || (await fsp.stat(target)).size > 32 * 1024 * 1024) throw new Error('不支持的本地图片');
+    return 'data:image/' + mime + ';base64,' + await fsp.readFile(target, 'base64');
+  });
+
   ipcMain.handle('fs:read', async (_event, filePath) => {
     if (typeof filePath !== 'string') throw new Error('无效的文件路径');
     const stat = await fsp.stat(filePath);

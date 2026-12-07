@@ -49,6 +49,8 @@ export interface DesktopBridge {
   openFiles(): Promise<FileContent[]>;
   openFolder(): Promise<WorkspaceInfo | null>;
   listWorkspace(folder: string): Promise<WorkspaceInfo>;
+  saveImage(path: string, bytes: Uint8Array): Promise<string>;
+  readImage(path: string, src: string): Promise<string>;
   readFile(path: string): Promise<FileContent>;
   writeFile(path: string, content: string): Promise<{ path: string; mtime: number; size: number }>;
   writeFileSync(path: string, content: string, expected: string): { mtime: number } | false;

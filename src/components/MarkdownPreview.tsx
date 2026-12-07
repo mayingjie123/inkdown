@@ -1,4 +1,4 @@
-import { Children, isValidElement, memo, useMemo, useState } from 'react';
+import { Children, isValidElement, memo, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -83,17 +83,35 @@ const headingComponents = {
   h6: createHeadingComponent('h6'),
 } satisfies Components;
 
+export function isRelativeImage(src: string) {
+  return Boolean(src) && !/^(?:[a-z][a-z0-9+.-]*:|[/#])/i.test(src);
+}
+
+function DocumentImage({ path, src, alt }: { path?: string | null; src: string; alt: string }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    let active = true;
+    setUrl('');
+    if (path && window.inkdown && isRelativeImage(src)) {
+      window.inkdown.readImage(path, src).then(value => { if (active) setUrl(value); }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [path, src]);
+  return <img src={path && isRelativeImage(src) ? url || undefined : src} alt={alt} loading="lazy" />;
+}
+
 interface MarkdownPreviewProps {
+  path?: string | null;
   content: string;
   onToggleTask: (line: number, checked: boolean) => void;
 }
 
-function MarkdownPreviewImpl({ content, onToggleTask }: MarkdownPreviewProps) {
+function MarkdownPreviewImpl({ content, onToggleTask, path }: MarkdownPreviewProps) {
   const components = useMemo<Components>(() => ({
     ...headingComponents,
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
     a: ({ children, node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer noopener">{children}</a>,
-    img: ({ alt, node: _node, ...props }) => <img {...props} alt={alt || ''} loading="lazy" />,
+    img: ({ alt, src }) => <DocumentImage path={path} src={String(src ?? '')} alt={alt || ''} />,
     input: ({ type, checked, node, ...props }) => {
       if (type !== 'checkbox') return <input type={type} {...props} />;
       return (
@@ -107,7 +125,7 @@ function MarkdownPreviewImpl({ content, onToggleTask }: MarkdownPreviewProps) {
         />
       );
     },
-  }), [onToggleTask]);
+  }), [onToggleTask, path]);
 
   return (
     <ReactMarkdown

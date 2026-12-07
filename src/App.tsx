@@ -11,7 +11,7 @@ import { Header } from './components/Header';
 import type { SaveStatus, ViewMode } from './components/HeaderTypes';
 import { Toolbar } from './components/Toolbar';
 import { EditorPane } from './components/EditorPane';
-import { MarkdownPreview } from './components/MarkdownPreview';
+import { MarkdownPreview, isRelativeImage } from './components/MarkdownPreview';
 import { Landing } from './components/Landing';
 import { Modal } from './components/Modal';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -495,8 +495,16 @@ export default function App() {
     if (format === 'html') {
       void import('./lib/exportDocument')
         .then(async ({ renderHtmlExport }) => {
-          const html = renderHtmlExport(current.title, current.content);
+          let html = renderHtmlExport(current.title, current.content);
           if (desktop) {
+            if (current.path) {
+              const page = new DOMParser().parseFromString(html, 'text/html');
+              for (const image of page.querySelectorAll('img')) {
+                const source = image.getAttribute('src') ?? '';
+                if (isRelativeImage(source)) image.src = await desktop.readImage(current.path, source);
+              }
+              html = '<!doctype html>\n' + page.documentElement.outerHTML;
+            }
             const result = await desktop.saveAs({
               defaultName: `${safeFilename(current.title)}.html`,
               content: html,
@@ -654,11 +662,24 @@ export default function App() {
     if (saved) notify('已用本地修改覆盖磁盘文件');
   };
 
+  const insertImage = async (file: File) => {
+    const current = docRef.current;
+    const view = editorRef.current?.view;
+    if (!desktop || !current?.path || !view) { notify('请先保存文档并切换到编辑视图'); return; }
+    try {
+      const source = await desktop.saveImage(current.path, new Uint8Array(await file.arrayBuffer()));
+      if (docRef.current?.path !== current.path || editorRef.current?.view !== view) return;
+      view.dispatch(view.state.replaceSelection('![图片](' + source + ')'));
+    } catch (error) { notify(errorMessage(error)); }
+  };
+
   const handleDrop = async (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
     const bridge = desktop;
     if (!bridge) return;
+    const image = Array.from(event.dataTransfer.files).find(file => file.type.startsWith('image/'));
+    if (image && docRef.current) { await insertImage(image); return; }
     const paths = Array.from(event.dataTransfer.files)
       .map((file) => bridge.getPathForFile(file))
       .filter(Boolean);
@@ -966,7 +987,10 @@ export default function App() {
                     <span className="pane-meta">{lineCount} 行</span>
                     <button type="button" className="pane-expand" onClick={() => setMode('edit')} title="专注编辑" aria-label="专注编辑"><Maximize2 size={13} /></button>
                   </div>
-                  <div className="editor-scroll-wrap">
+                  <div className="editor-scroll-wrap" onPasteCapture={event => {
+                    const image = Array.from(event.clipboardData.files).find(file => file.type.startsWith('image/'));
+                    if (image) { event.preventDefault(); event.stopPropagation(); void insertImage(image); }
+                  }}>
                     <EditorPane
                       value={doc.content}
                       onChange={handleContentChange}
@@ -1003,7 +1027,7 @@ export default function App() {
                   </div>
                   <div className="preview-scroll" ref={previewRef}>
                     <article className="markdown-body">
-                      <MarkdownPreview content={settledContent} onToggleTask={handleToggleTask} />
+                      <MarkdownPreview path={doc.path} content={settledContent} onToggleTask={handleToggleTask} />
                     </article>
                   </div>
                 </section>

@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('inkdown', {
   openFiles: () => ipcRenderer.invoke('dialog:open-files'),
   openFolder: () => ipcRenderer.invoke('dialog:open-folder'),
   listWorkspace: (folder) => ipcRenderer.invoke('workspace:list', folder),
+  saveImage: (path, bytes) => ipcRenderer.invoke('image:save', path, bytes),
+  readImage: (path, src) => ipcRenderer.invoke('image:read', path, src),
   readFile: (filePath) => ipcRenderer.invoke('fs:read', filePath),
   writeFile: (filePath, content) => ipcRenderer.invoke('fs:write', filePath, content),
   writeFileSync: (filePath, content, expected) => ipcRenderer.sendSync('fs:write-sync', filePath, content, expected),
