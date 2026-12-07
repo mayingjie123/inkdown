@@ -3,36 +3,16 @@ const { test } = require('node:test');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { atomicWrite, hasMarkdownExtension, uniquePath, walkMarkdown } = require('./fs-utils.cjs');
+const { atomicWrite, hasMarkdownExtension } = require('./fs-utils.cjs');
 
-async function makeWorkspace() {
+async function makeDirectory() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'inkdown-test-'));
-  await fs.mkdir(path.join(root, 'notes', 'archive'), { recursive: true });
-  await fs.mkdir(path.join(root, 'node_modules', 'ignored'), { recursive: true });
   await fs.writeFile(path.join(root, 'readme.md'), '# Readme\n');
-  await fs.writeFile(path.join(root, 'notes', 'today.txt'), 'today\n');
-  await fs.writeFile(path.join(root, 'notes', 'archive', 'old.markdown'), '# Old\n');
-  await fs.writeFile(path.join(root, 'node_modules', 'ignored', 'dependency.md'), '# Ignore me\n');
-  await fs.writeFile(path.join(root, 'image.png'), 'not markdown');
   return root;
 }
 
-test('walkMarkdown finds nested Markdown files and skips dependencies', async (t) => {
-  const root = await makeWorkspace();
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
-
-  const files = await walkMarkdown(root);
-  assert.deepEqual(files.map((file) => file.relativePath).sort(), [
-    'notes/archive/old.markdown',
-    'notes/today.txt',
-    'readme.md',
-  ]);
-  assert.ok(files.every((file) => path.isAbsolute(file.path)));
-  assert.ok(files.every((file) => typeof file.mtime === 'number' && file.size > 0));
-});
-
 test('atomicWrite replaces content without leaving temporary files', async (t) => {
-  const root = await makeWorkspace();
+  const root = await makeDirectory();
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const target = path.join(root, 'readme.md');
 
@@ -41,17 +21,6 @@ test('atomicWrite replaces content without leaving temporary files', async (t) =
   assert.ok(result.mtime > 0);
   const leftovers = (await fs.readdir(root)).filter((name) => name.includes('.inkdown-'));
   assert.deepEqual(leftovers, []);
-});
-
-test('uniquePath avoids overwriting existing notes', async (t) => {
-  const root = await makeWorkspace();
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
-
-  const first = await uniquePath(root, '未命名.md');
-  assert.equal(first, path.join(root, '未命名.md'));
-  await fs.writeFile(first, '# 1');
-  const second = await uniquePath(root, '未命名.md');
-  assert.equal(second, path.join(root, '未命名 2.md'));
 });
 
 test('recognises supported Markdown extensions', () => {

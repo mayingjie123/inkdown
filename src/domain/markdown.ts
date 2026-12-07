@@ -5,23 +5,6 @@ export interface Heading {
   line: number;
 }
 
-export function countWords(markdown: string): number {
-  const text = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/[#>*_~`\-|[\]()$\\]/g, ' ');
-  const chinese = text.match(/[\u3400-\u9fff]/g)?.length ?? 0;
-  const words = text
-    .replace(/[\u3400-\u9fff]/g, ' ')
-    .split(/\s+/)
-    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-  return chinese + words;
-}
-
-export function readingMinutes(markdown: string): number {
-  return Math.max(1, Math.ceil(countWords(markdown) / 400));
-}
-
 export function createHeadingId(text: string, line: number): string {
   const base = text
     .normalize('NFKC')
@@ -72,14 +55,4 @@ export function toggleTaskAtLine(markdown: string, lineIndex: number, checked: b
     `$1${marker}$2`,
   );
   return lines.join('\n');
-}
-
-export function downloadBlob(content: string, type: string, filename: string): void {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

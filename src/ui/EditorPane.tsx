@@ -1,11 +1,11 @@
-import { liveMarkdown } from '../lib/liveMarkdown';
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useMemo } from 'react';
+import type { RefObject } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { LanguageDescription, LanguageSupport, StreamLanguage, type Language } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import type { ViewUpdate } from '@codemirror/view';
-import type { RefObject } from 'react';
+import type { Theme } from '../domain/theme';
+import { liveMarkdown } from './liveMarkdown';
 
 import { javascript, json, typescript } from '@codemirror/legacy-modes/mode/javascript';
 import { c, cpp, csharp, java } from '@codemirror/legacy-modes/mode/clike';
@@ -24,9 +24,7 @@ interface EditorPaneProps {
   value: string;
   onChange: (value: string) => void;
   editorRef: RefObject<ReactCodeMirrorRef | null>;
-  theme: 'light' | 'dark';
-  onCursorChange: (line: number, column: number) => void;
-  onFocus: () => void;
+  theme: Theme;
 }
 
 // Statically registered languages: keeps fenced-code highlighting instant while
@@ -74,14 +72,12 @@ const basicSetup = {
   historyKeymap: true,
 } as const;
 
-const editorTheme = EditorView.theme;
-
-function EditorPaneImpl({ live, value, onChange, editorRef, theme, onCursorChange, onFocus }: EditorPaneProps) {
+function EditorPaneImpl({ live, value, onChange, editorRef, theme }: EditorPaneProps) {
   const extensions = useMemo(() => [
     markdown({ base: markdownLanguage, codeLanguages, addKeymap: true }),
     EditorView.lineWrapping,
     ...(live ? [liveMarkdown] : []),
-    editorTheme({
+    EditorView.theme({
       '&': { height: '100%', fontSize: 'var(--body-size, 17px)', backgroundColor: 'transparent' },
       '.cm-scroller': { fontFamily: 'var(--font-editor)', lineHeight: '1.85', padding: '30px 0 160px' },
       '.cm-content': { maxWidth: '820px', margin: '0 auto', padding: '0 42px', caretColor: 'var(--accent)' },
@@ -101,23 +97,11 @@ function EditorPaneImpl({ live, value, onChange, editorRef, theme, onCursorChang
     }, { dark: theme === 'dark' }),
   ], [theme, live]);
 
-  // Same identity across renders: otherwise the editor reconfigures on every
-  // parent re-render (including every cursor move).
-  const handleUpdate = useCallback((update: ViewUpdate) => {
-    if (update.selectionSet || update.docChanged) {
-      const head = update.state.selection.main.head;
-      const line = update.state.doc.lineAt(head);
-      onCursorChange(line.number, head - line.from + 1);
-    }
-  }, [onCursorChange]);
-
   return (
     <CodeMirror
       ref={editorRef}
       value={value}
       onChange={onChange}
-      onUpdate={handleUpdate}
-      onFocus={onFocus}
       extensions={extensions}
       theme={theme}
       placeholder="写下你的想法…"

@@ -36,8 +36,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Split the heavy vendors into stable chunks so app code changes stay
-        // tiny and the export-document chunk shares remark/katex deps instead
-        // of duplicating them.
+        // tiny and the Markdown renderer shares remark/katex deps instead of
+        // duplicating them.
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined;
           if (CODEMIRROR_MODULES.some((name) => id.includes(`${name}/`))) return 'codemirror';

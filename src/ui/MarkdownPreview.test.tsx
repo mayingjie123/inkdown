@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MarkdownPreview } from './MarkdownPreview';
-import { extractHeadings } from '../lib/markdown';
+import { extractHeadings } from '../domain/markdown';
 
 describe('MarkdownPreview', () => {
   it('renders stable heading ids that match the outline', () => {

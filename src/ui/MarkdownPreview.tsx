@@ -6,8 +6,9 @@ import remarkMath from 'remark-math';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeKatex from 'rehype-katex';
 import { Check, Copy } from 'lucide-react';
-import { createHeadingId } from '../lib/markdown';
-import { highlightLanguages } from '../lib/highlight';
+import { createHeadingId } from '../domain/markdown';
+import { desktop } from '../infrastructure/desktop';
+import { highlightLanguages } from './highlight';
 
 function nodeText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -59,8 +60,8 @@ function CodeBlock({ children }: { children: ReactNode }) {
 }
 
 // Module-level constants: `components`/plugin identities must stay stable so
-// unrelated parent re-renders (cursor moves, toasts, save status) do not force
-// react-markdown to re-render the entire document.
+// unrelated parent re-renders do not force react-markdown to re-render the
+// entire document.
 const remarkPlugins = [remarkGfm, remarkMath];
 const rehypePlugins = [
   [rehypeHighlight, { detect: false, ignoreMissing: true, languages: highlightLanguages }],
@@ -83,7 +84,7 @@ const headingComponents = {
   h6: createHeadingComponent('h6'),
 } satisfies Components;
 
-export function isRelativeImage(src: string) {
+function isRelativeImage(src: string) {
   return Boolean(src) && !/^(?:[a-z][a-z0-9+.-]*:|[/#])/i.test(src);
 }
 
@@ -92,12 +93,12 @@ function DocumentImage({ path, src, alt }: { path?: string | null; src: string; 
   useEffect(() => {
     let active = true;
     setUrl('');
-    if (path && window.inkdown && isRelativeImage(src)) {
-      window.inkdown.readImage(path, src).then(value => { if (active) setUrl(value); }).catch(() => {});
+    if (desktop && path && isRelativeImage(src)) {
+      desktop.readImage(path, src).then(value => { if (active) setUrl(value); }).catch(() => {});
     }
     return () => { active = false; };
   }, [path, src]);
-  return <img src={path && isRelativeImage(src) ? url || undefined : src} alt={alt} loading="lazy" />;
+  return <img src={desktop && path && isRelativeImage(src) ? url || undefined : src} alt={alt} loading="lazy" />;
 }
 
 interface MarkdownPreviewProps {
@@ -139,11 +140,3 @@ function MarkdownPreviewImpl({ content, onToggleTask, path }: MarkdownPreviewPro
 }
 
 export const MarkdownPreview = memo(MarkdownPreviewImpl);
-
-export function StaticMarkdown({ content }: { content: string }) {
-  return (
-    <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={[rehypeKatex]}>
-      {content}
-    </ReactMarkdown>
-  );
-}
