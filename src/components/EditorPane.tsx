@@ -79,7 +79,7 @@ function EditorPaneImpl({ value, onChange, editorRef, theme, onCursorChange, onF
     markdown({ base: markdownLanguage, codeLanguages, addKeymap: true }),
     EditorView.lineWrapping,
     editorTheme({
-      '&': { height: '100%', fontSize: '17px', backgroundColor: 'transparent' },
+      '&': { height: '100%', fontSize: 'var(--body-size, 17px)', backgroundColor: 'transparent' },
       '.cm-scroller': { fontFamily: 'var(--font-editor)', lineHeight: '1.85', padding: '30px 0 160px' },
       '.cm-content': { maxWidth: '820px', margin: '0 auto', padding: '0 42px', caretColor: 'var(--accent)' },
       '.cm-line': { padding: '0' },

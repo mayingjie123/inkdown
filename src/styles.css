@@ -515,3 +515,8 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
   .markdown-body pre code { color: #222; }
   .markdown-body table, .markdown-body blockquote { break-inside: avoid; }
 }
+
+@media screen {
+  .markdown-body, .mode-preview .markdown-body { font-size: var(--body-size, 17px); }
+}
+.statusbar select { color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; font: inherit; }

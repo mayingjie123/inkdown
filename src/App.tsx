@@ -110,6 +110,10 @@ export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const [mode, setMode] = useState<ViewMode>(storedMode);
+  const [fontSize, setFontSize] = useState(() => {
+    const stored = Number(safeGet('inkdown.font-size'));
+    return stored >= 12 && stored <= 28 ? stored : 17;
+  });
   const [theme, setTheme] = useState<'light' | 'dark'>(storedTheme);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [sidebarVisible, setSidebarVisible] = useState(true);
@@ -908,6 +912,7 @@ export default function App() {
 
   return (
     <div
+      style={{ '--body-size': fontSize + 'px' } as CSSProperties}
       className={`app-shell ${sidebarVisible ? '' : 'sidebar-collapsed'} ${dragging ? 'is-dragging' : ''}`}
       onDragEnter={(event) => { if (event.dataTransfer.types.includes('Files')) setDragging(true); }}
       onDragOver={(event) => event.preventDefault()}
@@ -1034,7 +1039,10 @@ export default function App() {
               )}
             </div>
 
-            <Statusbar
+            <Statusbar fontSize={fontSize} onFontSize={size => {
+              setFontSize(size);
+              safeSet('inkdown.font-size', String(size));
+            }}
               relativePath={relativePath}
               docPath={doc.path}
               words={words}
