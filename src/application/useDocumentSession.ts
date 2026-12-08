@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { BLANK_DOCUMENT, type DocumentFile, type RecentDocument } from '../domain/document';
+import { isMarkdownFile, resolveLink } from '../domain/link';
 import { desktop } from '../infrastructure/desktop';
 import { downloadMarkdown } from '../infrastructure/download';
 
@@ -95,5 +96,21 @@ export function useDocumentSession({ remember, requestBrowserFile }: Options) {
     openDocument(entry.path, uploads.current.get(entry.name));
   }, [openDocument]);
 
-  return { file, content, dirty, generation, setContent, newDocument, openDocument, openRecent, save, saveAs };
+  /** Follows a Markdown link: web links open in the browser, other documents replace this one. */
+  const openLink = useCallback((href: string) => {
+    const target = resolveLink(href, file.path);
+    if (!target || target.kind === 'anchor') return;
+    if (target.kind === 'external') {
+      if (desktop) void desktop.openExternal(target.url).catch(() => {});
+      else window.open(target.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (desktop && !isMarkdownFile(target.path)) {
+      desktop.openPath(target.path).catch((error) => window.alert(error instanceof Error ? error.message : String(error)));
+      return;
+    }
+    void openDocument(target.path);
+  }, [file.path, openDocument]);
+
+  return { file, content, dirty, generation, setContent, newDocument, openDocument, openRecent, openLink, save, saveAs };
 }

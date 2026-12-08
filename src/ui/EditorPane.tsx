@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -6,6 +6,7 @@ import { LanguageDescription, LanguageSupport, StreamLanguage, type Language } f
 import { EditorView } from '@codemirror/view';
 import type { Theme } from '../domain/theme';
 import { liveMarkdown } from './liveMarkdown';
+import { linkOpener } from './linkOpener';
 
 import { javascript, json, typescript } from '@codemirror/legacy-modes/mode/javascript';
 import { c, cpp, csharp, java } from '@codemirror/legacy-modes/mode/clike';
@@ -25,6 +26,7 @@ interface EditorPaneProps {
   onChange: (value: string) => void;
   editorRef: RefObject<ReactCodeMirrorRef | null>;
   theme: Theme;
+  onOpenLink: (href: string) => void;
 }
 
 // Statically registered languages: keeps fenced-code highlighting instant while
@@ -72,10 +74,13 @@ const basicSetup = {
   historyKeymap: true,
 } as const;
 
-function EditorPaneImpl({ live, value, onChange, editorRef, theme }: EditorPaneProps) {
+function EditorPaneImpl({ live, value, onChange, editorRef, theme, onOpenLink }: EditorPaneProps) {
+  const openLinkRef = useRef(onOpenLink);
+  openLinkRef.current = onOpenLink;
   const extensions = useMemo(() => [
     markdown({ base: markdownLanguage, codeLanguages, addKeymap: true }),
     EditorView.lineWrapping,
+    linkOpener((href) => openLinkRef.current(href)),
     ...(live ? [liveMarkdown] : []),
     EditorView.theme({
       '&': { height: '100%', fontSize: 'var(--body-size, 17px)', backgroundColor: 'transparent' },

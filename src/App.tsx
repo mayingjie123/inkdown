@@ -5,8 +5,9 @@ import { EditorView } from '@codemirror/view';
 import { useDocumentSession } from './application/useDocumentSession';
 import { useRecentDocuments } from './application/useRecentDocuments';
 import { useTheme } from './application/useTheme';
-import { extractHeadings, toggleTaskAtLine, type Heading } from './domain/markdown';
+import { extractHeadings, matchesHeadingId, toggleTaskAtLine, type Heading } from './domain/markdown';
 import type { RecentDocument } from './domain/document';
+import { resolveLink } from './domain/link';
 import { desktop } from './infrastructure/desktop';
 import { DocumentHeader } from './ui/DocumentHeader';
 import { EditorPane } from './ui/EditorPane';
@@ -81,19 +82,40 @@ export default function App() {
     if (selected) void session.openDocument(undefined, selected);
   };
 
-  const handleHeadingSelect = (heading: Heading) => {
-    setPanel(null);
+  const jumpToLine = (line: number) => {
     if (preview) {
-      document.querySelector(`.markdown-body [data-line="${heading.line + 1}"]`)?.scrollIntoView({ block: 'start' });
+      document.querySelector(`.markdown-body [data-line="${line + 1}"]`)?.scrollIntoView({ block: 'start' });
       return;
     }
     const view = editor.current?.view;
     if (!view) return;
     // Park the heading below the top edge so its section body is visible, not just the heading line.
-    const anchor = view.state.doc.line(heading.line + 1).from;
+    const anchor = view.state.doc.line(line + 1).from;
     const yMargin = Math.min(Math.round(view.scrollDOM.clientHeight * 0.15), 120);
     view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin }) });
     view.focus();
+  };
+
+  const handleHeadingSelect = (heading: Heading) => {
+    setPanel(null);
+    jumpToLine(heading.line);
+  };
+
+  // `#anchor` links stay inside the document; everything else is routed by the session.
+  const handleOpenLink = (href: string) => {
+    const target = resolveLink(href, session.file.path);
+    if (target?.kind !== 'anchor') {
+      void session.openLink(href);
+      return;
+    }
+    if (preview) {
+      const heading = Array.from(document.querySelectorAll<HTMLElement>('.markdown-body :is(h1,h2,h3,h4,h5,h6)'))
+        .find((element) => matchesHeadingId(element.id, target.id));
+      heading?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    const heading = headings.find((item) => matchesHeadingId(item.id, target.id));
+    if (heading) jumpToLine(heading.line);
   };
 
   return (
@@ -148,6 +170,7 @@ export default function App() {
               onChange={session.setContent}
               editorRef={editor}
               theme={theme}
+              onOpenLink={handleOpenLink}
             />
           </section>
           {preview && (
@@ -157,6 +180,7 @@ export default function App() {
                   path={session.file.path}
                   content={session.content}
                   onToggleTask={(line, checked) => session.setContent(value => toggleTaskAtLine(value, line, checked))}
+                  onOpenLink={handleOpenLink}
                 />
               </article>
             </section>

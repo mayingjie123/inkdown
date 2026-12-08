@@ -105,13 +105,16 @@ interface MarkdownPreviewProps {
   path?: string | null;
   content: string;
   onToggleTask: (line: number, checked: boolean) => void;
+  onOpenLink: (href: string) => void;
 }
 
-function MarkdownPreviewImpl({ content, onToggleTask, path }: MarkdownPreviewProps) {
+function MarkdownPreviewImpl({ content, onToggleTask, onOpenLink, path }: MarkdownPreviewProps) {
   const components = useMemo<Components>(() => ({
     ...headingComponents,
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-    a: ({ children, node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer noopener">{children}</a>,
+    a: ({ href, children, node: _node, ...props }) => (
+      <a {...props} href={href} onClick={(event) => { if (!href) return; event.preventDefault(); onOpenLink(href); }}>{children}</a>
+    ),
     img: ({ alt, src }) => <DocumentImage path={path} src={String(src ?? '')} alt={alt || ''} />,
     input: ({ type, checked, node, ...props }) => {
       if (type !== 'checkbox') return <input type={type} {...props} />;
@@ -126,7 +129,7 @@ function MarkdownPreviewImpl({ content, onToggleTask, path }: MarkdownPreviewPro
         />
       );
     },
-  }), [onToggleTask, path]);
+  }), [onToggleTask, onOpenLink, path]);
 
   return (
     <ReactMarkdown

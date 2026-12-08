@@ -24,6 +24,8 @@ export interface DesktopBridge {
   openFiles(): Promise<FileContent[]>;
   readImage(path: string, src: string): Promise<string>;
   showInFolder(path: string): Promise<void>;
+  openExternal(url: string): Promise<void>;
+  openPath(path: string): Promise<void>;
   setTheme(theme: 'light' | 'dark'): void;
   onMenuAction(callback: (action: string) => void): () => void;
   onOpenPaths(callback: (paths: string[]) => void): () => void;

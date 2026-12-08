@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHeadingId, extractHeadings, toggleTaskAtLine } from './markdown';
+import { createHeadingId, extractHeadings, matchesHeadingId, toggleTaskAtLine } from './markdown';
 
 describe('markdown utilities', () => {
   it('extracts headings with stable line-based ids and source lines', () => {
@@ -15,6 +15,13 @@ describe('markdown utilities', () => {
     expect(createHeadingId('重复标题', 2)).toBe('重复标题-2');
     expect(createHeadingId('重复标题', 5)).toBe('重复标题-5');
     expect(createHeadingId('***', 1)).toBe('section-1');
+  });
+
+  it('matches bare anchor slugs against line-suffixed heading ids', () => {
+    expect(matchesHeadingId('第二节-91', '第二节')).toBe(true);
+    expect(matchesHeadingId('custom-id', 'custom-id')).toBe(true);
+    expect(matchesHeadingId('第二节-91', '第三节')).toBe(false);
+    expect(matchesHeadingId('第二节-extra', '第二节')).toBe(false);
   });
 
   it('toggles only the requested task item', () => {

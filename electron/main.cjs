@@ -110,7 +110,12 @@ function registerIpc() {
 
   ipcMain.handle('fs:read', async (_event, filePath) => {
     if (typeof filePath !== 'string') throw new Error('无效的文件路径');
-    const stat = await fsp.stat(filePath);
+    let stat;
+    try {
+      stat = await fsp.stat(filePath);
+    } catch {
+      throw new Error('找不到文件：' + filePath);
+    }
     if (!stat.isFile()) throw new Error('目标不是文件');
     if (stat.size > 8 * 1024 * 1024) throw new Error('文件超过 8 MB，无法在编辑器中打开');
     return { path: filePath, name: path.basename(filePath), content: await fsp.readFile(filePath, 'utf8'), mtime: stat.mtimeMs };
@@ -151,6 +156,17 @@ function registerIpc() {
   ipcMain.handle('shell:show-in-folder', (_event, filePath) => {
     if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('无效的文件路径');
     shell.showItemInFolder(filePath);
+  });
+
+  ipcMain.handle('shell:open-external', (_event, url) => {
+    if (typeof url !== 'string' || !/^(?:https?:|mailto:)/i.test(url)) throw new Error('不支持的链接类型');
+    return shell.openExternal(url);
+  });
+
+  ipcMain.handle('shell:open-path', async (_event, filePath) => {
+    if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('无效的文件路径');
+    const failure = await shell.openPath(filePath);
+    if (failure) throw new Error(failure);
   });
 
   ipcMain.on('window:set-theme', (event, theme) => {

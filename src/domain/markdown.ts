@@ -15,6 +15,12 @@ export function createHeadingId(text: string, line: number): string {
   return `${base}-${line}`;
 }
 
+/** Heading ids carry a line suffix (`标题-12`) while anchor links use the bare slug (`#标题`). */
+export function matchesHeadingId(headingId: string, anchor: string): boolean {
+  if (headingId === anchor) return true;
+  return headingId.startsWith(`${anchor}-`) && /^\d+$/.test(headingId.slice(anchor.length + 1));
+}
+
 function cleanHeadingText(text: string): string {
   return text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
