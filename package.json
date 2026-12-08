@@ -3,24 +3,24 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "main": "electron/main.cjs",
+  "main": "desktop/electron/main.cjs",
   "description": "A focused Markdown editor for local files",
   "author": "Inkdown",
   "license": "MIT",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "desktop": "node scripts/dev-desktop.mjs",
+    "desktop": "node desktop/scripts/dev-desktop.mjs",
     "build": "tsc --noEmit && vite build",
     "desktop:build": "pnpm build && electron-builder --mac",
-    "desktop:build:dev": "pnpm build && node scripts/build-dev.mjs --mac",
+    "desktop:build:dev": "pnpm build && node desktop/scripts/build-dev.mjs --mac",
     "pack": "pnpm build && electron-builder --dir",
-    "pack:dev": "pnpm build && node scripts/build-dev.mjs --dir",
-    "tauri": "tauri",
-    "desktop:tauri": "tauri dev",
-    "desktop:tauri:build": "tauri build",
+    "pack:dev": "pnpm build && node desktop/scripts/build-dev.mjs --dir",
+    "tauri": "cd desktop/tauri && tauri",
+    "desktop:tauri": "cd desktop/tauri && tauri dev",
+    "desktop:tauri:build": "cd desktop/tauri && tauri build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test electron/fs-utils.test.cjs"
+    "test": "vitest run && node --test desktop/electron/fs-utils.test.cjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.8.1",
@@ -64,9 +64,9 @@
     },
     "files": [
       "dist/**/*",
-      "electron/**/*",
+      "desktop/electron/**/*",
       "package.json",
-      "!electron/*.test.cjs",
+      "!desktop/electron/*.test.cjs",
       "!node_modules/**/*"
     ],
     "mac": {

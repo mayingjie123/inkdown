@@ -342,18 +342,18 @@ fn build_menu(app: &tauri::App) -> tauri::Result<()> {
         .item(&PredefinedMenuItem::fullscreen(app, Some("全屏"))?)
         .build()?;
 
-    let app_menu = SubmenuBuilder::new(app, "Inkdown Tauri")
+    let app_menu = SubmenuBuilder::new(app, "Inkdown")
         .item(&PredefinedMenuItem::about(
             app,
-            Some("关于 Inkdown Tauri"),
+            Some("关于 Inkdown"),
             None,
         )?)
         .separator()
-        .item(&PredefinedMenuItem::hide(app, Some("隐藏 Inkdown Tauri"))?)
+        .item(&PredefinedMenuItem::hide(app, Some("隐藏 Inkdown"))?)
         .item(&PredefinedMenuItem::hide_others(app, Some("隐藏其他"))?)
         .item(&PredefinedMenuItem::show_all(app, Some("显示全部"))?)
         .separator()
-        .item(&PredefinedMenuItem::quit(app, Some("退出 Inkdown Tauri"))?)
+        .item(&PredefinedMenuItem::quit(app, Some("退出 Inkdown"))?)
         .build()?;
 
     let menu = MenuBuilder::new(app)
@@ -416,7 +416,7 @@ pub fn run() {
             let _ = app.emit("menu-action", id.to_string());
         })
         .build(tauri::generate_context!())
-        .expect("启动 Inkdown Tauri 失败");
+        .expect("启动 Inkdown 失败");
 
     app.run(|app_handle, event| {
         if let tauri::RunEvent::Opened { urls } = event {

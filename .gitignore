@@ -8,5 +8,5 @@ build/icon.iconset/
 .DS_Store
 coverage/
 .idea
-src-tauri/target/
-src-tauri/gen/schemas/
+desktop/tauri/target/
+desktop/tauri/gen/schemas/
