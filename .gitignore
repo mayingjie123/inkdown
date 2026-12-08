@@ -8,5 +8,6 @@ build/icon.iconset/
 .DS_Store
 coverage/
 .idea
+.trae-html-share-packages/
 desktop/tauri/target/
 desktop/tauri/gen/schemas/
