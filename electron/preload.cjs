@@ -8,7 +8,7 @@ const subscribe = (channel, callback) => {
 
 contextBridge.exposeInMainWorld('inkdown', {
   readFile: (filePath) => ipcRenderer.invoke('fs:read', filePath),
-  writeFileSync: (filePath, content, expected) => ipcRenderer.sendSync('fs:write-sync', filePath, content, expected),
+  writeFile: async (filePath, content, expected) => ipcRenderer.sendSync('fs:write-sync', filePath, content, expected),
   saveAs: (options) => ipcRenderer.invoke('dialog:save-as', options),
   openFiles: () => ipcRenderer.invoke('dialog:open-files'),
   readImage: (path, src) => ipcRenderer.invoke('image:read', path, src),

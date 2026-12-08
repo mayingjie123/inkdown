@@ -44,7 +44,7 @@ export function useDocumentSession({ remember, requestBrowserFile }: Options) {
 
   const save = useCallback(() => withLock(async () => {
     if (desktop && file.path) {
-      const written = desktop.writeFileSync(file.path, content, file.content);
+      const written = await desktop.writeFile(file.path, content, file.content);
       if (!written) throw new Error('保存失败。请检查文件是否已被修改，或选择另存为。');
       const next = { ...file, content };
       setFile(next);

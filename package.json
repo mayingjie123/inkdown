@@ -15,6 +15,9 @@
     "desktop:build:dev": "pnpm build && node scripts/build-dev.mjs --mac",
     "pack": "pnpm build && electron-builder --dir",
     "pack:dev": "pnpm build && node scripts/build-dev.mjs --dir",
+    "tauri": "tauri",
+    "desktop:tauri": "tauri dev",
+    "desktop:tauri:build": "tauri build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test electron/fs-utils.test.cjs"
@@ -41,6 +44,7 @@
     "remark-math": "^6.0.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.4.0",
