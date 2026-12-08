@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('inkdown', {
   saveAs: (options) => ipcRenderer.invoke('dialog:save-as', options),
   openFiles: () => ipcRenderer.invoke('dialog:open-files'),
   readImage: (path, src) => ipcRenderer.invoke('image:read', path, src),
+  showInFolder: (filePath) => ipcRenderer.invoke('shell:show-in-folder', filePath),
   setTheme: (theme) => ipcRenderer.send('window:set-theme', theme),
   onMenuAction: (callback) => subscribe('menu:action', callback),
   onOpenPaths: (callback) => subscribe('file:open-paths', callback),

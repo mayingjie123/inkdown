@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import { EditorView } from '@codemirror/view';
 import { useDocumentSession } from './application/useDocumentSession';
 import { useRecentDocuments } from './application/useRecentDocuments';
 import { useTheme } from './application/useTheme';
@@ -34,6 +35,10 @@ export default function App() {
     setPreview(false);
   }, [session.generation]);
 
+  const revealInFinder = () => {
+    if (desktop && session.file.path) void desktop.showInFolder(session.file.path);
+  };
+
   // Native menu actions are routed through a ref so subscriptions stay stable.
   const menuActions = useRef<Record<string, () => void>>({});
   menuActions.current = {
@@ -41,6 +46,7 @@ export default function App() {
     'file:open': () => { void session.openDocument(); },
     'file:save': () => { void session.save(); },
     'file:save-as': () => { void session.saveAs(); },
+    'file:show-in-folder': revealInFinder,
   };
   useEffect(() => {
     if (!desktop) return;
@@ -83,7 +89,10 @@ export default function App() {
     }
     const view = editor.current?.view;
     if (!view) return;
-    view.dispatch({ selection: { anchor: view.state.doc.line(heading.line + 1).from }, scrollIntoView: true });
+    // Park the heading below the top edge so its section body is visible, not just the heading line.
+    const anchor = view.state.doc.line(heading.line + 1).from;
+    const yMargin = Math.min(Math.round(view.scrollDOM.clientHeight * 0.15), 120);
+    view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin }) });
     view.focus();
   };
 
@@ -91,13 +100,15 @@ export default function App() {
     <main className="single-document">
       <DocumentHeader
         name={session.file.name}
+        filePath={session.file.path}
         dirty={session.dirty}
-        preview={preview}
+        mode={preview ? 'preview' : 'edit'}
         theme={theme}
+        onModeChange={(mode) => setPreview(mode === 'preview')}
         onNew={() => { void session.newDocument(); }}
         onOpen={() => { void session.openDocument(); }}
         onSave={() => { void session.save(); }}
-        onTogglePreview={() => setPreview((value) => !value)}
+        onReveal={revealInFinder}
         onToggleTheme={toggleTheme}
       />
       <input hidden ref={fileInput} type="file" accept=".md,.markdown,.txt,.mdown,.mkd" onChange={handleFilePicked} />

@@ -148,6 +148,11 @@ function registerIpc() {
     return { path: filePath, name: path.basename(filePath), mtime: meta.mtime };
   });
 
+  ipcMain.handle('shell:show-in-folder', (_event, filePath) => {
+    if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('无效的文件路径');
+    shell.showItemInFolder(filePath);
+  });
+
   ipcMain.on('window:set-theme', (event, theme) => {
     const next = theme === 'light' ? 'light' : 'dark';
     nativeTheme.themeSource = next;
@@ -173,6 +178,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: '保存', accelerator: 'CmdOrCtrl+S', click: () => sendAction('file:save') },
         { label: '另存为…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendAction('file:save-as') },
+        { label: isMac ? '在 Finder 中显示' : '在文件管理器中显示', click: () => sendAction('file:show-in-folder') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
