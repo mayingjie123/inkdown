@@ -6,6 +6,11 @@ const { atomicWrite, hasMarkdownExtension } = require('./fs-utils.cjs');
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
+// `pnpm desktop` runs unpackaged and would otherwise share the production app's
+// name and user-data folder; packaged dev builds get their name from electron-builder.
+if (process.env.INKDOWN_CHANNEL === 'dev') app.setName('Inkdown Dev');
+const isDevChannel = app.name === 'Inkdown Dev';
+
 // Optional CDP endpoint for local smoke tests; never enabled in normal use.
 if (process.env.INKDOWN_DEBUG_PORT) {
   app.commandLine.appendSwitch('remote-debugging-port', process.env.INKDOWN_DEBUG_PORT);
@@ -29,7 +34,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 360,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1b20' : '#f4f4f7',
-    title: 'Inkdown',
+    title: isDevChannel ? 'Inkdown Dev' : 'Inkdown',
 
     trafficLightPosition: { x: 16, y: 18 },
     show: false,

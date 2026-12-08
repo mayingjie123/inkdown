@@ -12,7 +12,9 @@
     "desktop": "node scripts/dev-desktop.mjs",
     "build": "tsc --noEmit && vite build",
     "desktop:build": "pnpm build && electron-builder --mac",
+    "desktop:build:dev": "pnpm build && node scripts/build-dev.mjs --mac",
     "pack": "pnpm build && electron-builder --dir",
+    "pack:dev": "pnpm build && node scripts/build-dev.mjs --dir",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test electron/fs-utils.test.cjs"

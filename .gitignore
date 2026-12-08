@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+release-dev/
 .vite/
 build/icon.iconset/
 *.local

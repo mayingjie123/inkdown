@@ -45,7 +45,7 @@ const shutdown = (code = 0) => {
     return;
   }
   const electronBinary = (await import('electron')).default;
-  const environment = { ...process.env, VITE_DEV_SERVER_URL: URL };
+  const environment = { ...process.env, VITE_DEV_SERVER_URL: URL, INKDOWN_CHANNEL: 'dev' };
   // Some terminals (and agent runtimes) export this; it would run Electron as plain Node.
   delete environment.ELECTRON_RUN_AS_NODE;
 
